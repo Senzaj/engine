@@ -3,9 +3,10 @@
         {
             "name": "Win32",
             "includePath": [
-                "${workspaceFolder}/build/external/raylib-master/src/**",
-                "${workspaceFolder}/include/**",
-                "${workspaceFolder}/src/**"
+                "${workspaceFolder}/src/**",
+                "${workspaceFolder}/build/_deps/raylib-src/src/**",
+                "${workspaceFolder}/build/_deps/raylib-src/src/external/**",
+                "${workspaceFolder}/include/**"
             ],
             "defines": [
                 "_DEBUG",
@@ -21,9 +22,10 @@
         {
             "name": "Mac",
             "includePath": [
-                "${workspaceFolder}/build/external/raylib-master/src/**",
-                "${workspaceFolder}/include/**",
-                "${workspaceFolder}/src/**"
+                "${workspaceFolder}/src/**",
+                "${workspaceFolder}/build/_deps/raylib-src/src/**",
+                "${workspaceFolder}/build/_deps/raylib-src/src/external/**",
+                "${workspaceFolder}/include/**"
             ],
             "defines": [
                 "_DEBUG",
