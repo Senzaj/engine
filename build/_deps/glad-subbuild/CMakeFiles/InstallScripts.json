@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"D:/rep/engine/build/_deps/glad-subbuild/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

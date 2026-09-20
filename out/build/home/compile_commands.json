@@ -1,0 +1,14 @@
+[
+{
+  "directory": "D:/rep/engine/out/build/home",
+  "command": "C:\\msys64\\ucrt64\\bin\\gcc.exe  @CMakeFiles/glad.dir/includes_C.rsp -g -o CMakeFiles\\glad.dir\\lib\\glad\\src\\glad.c.obj -c D:\\rep\\engine\\lib\\glad\\src\\glad.c",
+  "file": "D:/rep/engine/lib/glad/src/glad.c",
+  "output": "CMakeFiles/glad.dir/lib/glad/src/glad.c.obj"
+},
+{
+  "directory": "D:/rep/engine/out/build/home",
+  "command": "C:\\msys64\\ucrt64\\bin\\g++.exe -DGLFW_DLL @CMakeFiles/engine.dir/includes_CXX.rsp -g -std=gnu++23 -o CMakeFiles\\engine.dir\\src\\main.cpp.obj -c D:\\rep\\engine\\src\\main.cpp",
+  "file": "D:/rep/engine/src/main.cpp",
+  "output": "CMakeFiles/engine.dir/src/main.cpp.obj"
+}
+]

@@ -1,20 +1,42 @@
 cmake_minimum_required(VERSION 3.15)
-project(engine LANGUAGES CXX)
+project(engine LANGUAGES C CXX)
 
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
-include(FetchContent)
-FetchContent_Declare(
-    raylib
-    GIT_REPOSITORY https://github.com/raysan5/raylib.git
-    GIT_TAG master
+find_package(glfw3 3.3 REQUIRED)
+find_package(OpenGL REQUIRED)
+
+set(GLAD_DIR ${CMAKE_CURRENT_SOURCE_DIR}/lib/glad)
+
+if (NOT EXISTS "${GLAD_DIR}/include/glad/glad.h")
+    message(FATAL_ERROR "Glad headers not found in ${GLAD_DIR}. Expected: ${GLAD_DIR}/include/glad/glad.h")
+endif()
+
+if (NOT EXISTS "${GLAD_DIR}/src/glad.c")
+    message(FATAL_ERROR "Glad source not found in ${GLAD_DIR}. Expected: ${GLAD_DIR}/src/glad.c")
+endif()
+
+add_library(glad STATIC
+    ${GLAD_DIR}/src/glad.c
 )
 
-FetchContent_MakeAvailable(raylib)
+target_include_directories(glad PUBLIC
+    ${GLAD_DIR}/include
+)
 
 add_executable(${PROJECT_NAME} src/main.cpp)
 
-target_link_libraries(${PROJECT_NAME} PRIVATE raylib)
+target_include_directories(${PROJECT_NAME} PRIVATE
+    ${GLAD_DIR}/include
+)
+
+target_link_libraries(${PROJECT_NAME} PRIVATE glfw OpenGL::GL glad)
+
+if (WIN32)
+    target_link_libraries(${PROJECT_NAME} PRIVATE gdi32 user32 shell32)
+endif()
 
 if (APPLE)
     target_link_libraries(${PROJECT_NAME} PRIVATE

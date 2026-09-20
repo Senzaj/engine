@@ -1,53 +1,49 @@
-#include "raylib.h"
+#include <glad/glad.h>
+#include <GLFW/glfw3.h>
+
+#include <iostream>
+
+void framebuffer_size_callback(GLFWwindow *window, int width, int height);
 
 int main()
 {
-	SetConfigFlags(FLAG_VSYNC_HINT | FLAG_WINDOW_HIGHDPI);
+	glfwInit();
+	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-	InitWindow(800, 600, "engine");
+	// Раскомментируйте строку, расположенную ниже, если используете macOS
+	// glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
 
-	Vector2 ballPosition = {
-		-100, -100};
-	Color ballColor = DARKBLUE;
-
-	while (!WindowShouldClose())
+	GLFWwindow *window = glfwCreateWindow(800, 600, "engine", NULL, NULL);
+	if (window == NULL)
 	{
-		if (IsKeyPressed(KEY_H))
-		{
-			if (IsCursorHidden())
-				ShowCursor();
-			else
-				HideCursor();
-		}
+		std::cout << "Failed to create GLFW window" << std::endl;
+		glfwTerminate();
+		return -1;
+	}
+	glfwMakeContextCurrent(window);
 
-		ballPosition = GetMousePosition();
-
-		if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
-			ballColor = MAROON;
-		else if (IsMouseButtonPressed(MOUSE_BUTTON_MIDDLE))
-			ballColor = LIME;
-		else if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT))
-			ballColor = DARKBLUE;
-		else if (IsMouseButtonPressed(MOUSE_BUTTON_SIDE))
-			ballColor = PURPLE;
-		else if (IsMouseButtonPressed(MOUSE_BUTTON_EXTRA))
-			ballColor = YELLOW;
-		else if (IsMouseButtonPressed(MOUSE_BUTTON_FORWARD))
-			ballColor = ORANGE;
-		else if (IsMouseButtonPressed(MOUSE_BUTTON_BACK))
-			ballColor = BEIGE;
-
-		BeginDrawing();
-
-		ClearBackground(BLACK);
-
-		DrawCircleV(ballPosition, 40, ballColor);
-
-		DrawText("Raylib", 8, 8, 20, WHITE);
-
-		EndDrawing();
+	if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
+	{
+		std::cout << "Failed to initialize GLAD" << std::endl;
+		return -1;
 	}
 
-	CloseWindow();
+	glViewport(0, 0, 800, 600);
+
+	glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+
+	while (!glfwWindowShouldClose(window))
+	{
+		glfwSwapBuffers(window);
+		glfwPollEvents();
+	}
+
 	return 0;
+}
+
+void framebuffer_size_callback(GLFWwindow *window, int width, int height)
+{
+	glViewport(0, 0, width, height);
 }
