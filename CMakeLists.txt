@@ -26,7 +26,8 @@ target_include_directories(glad PUBLIC
     ${GLAD_DIR}/include
 )
 
-add_executable(${PROJECT_NAME} src/main.cpp)
+add_executable(${PROJECT_NAME} src/main.cpp
+    src/shaders/shader.cpp)
 
 target_include_directories(${PROJECT_NAME} PRIVATE
     ${GLAD_DIR}/include
@@ -49,3 +50,9 @@ if (APPLE)
         "-framework AudioToolbox"
     )
 endif()
+
+add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+    "${CMAKE_CURRENT_SOURCE_DIR}/recources/shaders"
+    "$<TARGET_FILE_DIR:${PROJECT_NAME}>/shaders"
+)
