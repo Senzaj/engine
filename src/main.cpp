@@ -7,7 +7,7 @@
 #include <iostream>
 
 void framebuffer_size_callback(GLFWwindow *window, int width, int height);
-void processInput(GLFWwindow *window);
+void processInput(GLFWwindow *window, Shader *shader);
 
 // Константы
 const unsigned int SCR_WIDTH = 800;
@@ -15,6 +15,8 @@ const unsigned int SCR_HEIGHT = 600;
 
 const char *vertexShaderSource = "resources/shaders/vertexShader.glsl";
 const char *fragmentShaderSource = "resources/shaders/fragmentShader.glsl";
+
+float textureMultiplier = 0;
 
 int main()
 {
@@ -47,15 +49,15 @@ int main()
 	}
 
 	// Компилирование нашей шейдерной программы
-	Shader ourShader(vertexShaderSource, fragmentShaderSource); // путь к файлам шейдеров
+	Shader *ourShader = new Shader(vertexShaderSource, fragmentShaderSource); // путь к файлам шейдеров
 
 	// Указание вершин (и буфера(ов)) и настройка вершинных атрибутов
 	float vertices[] = {
 		// координаты        // цвета            // текстурные координаты
-		0.5f, 0.5f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f,	  // верхняя правая вершина
-		0.5f, -0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f,  // нижняя правая вершина
+		0.5f, 0.5f, 0.0f, 1.0f, 0.0f, 0.0f, 2.0f, 2.0f,	  // верхняя правая вершина
+		0.5f, -0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 2.0f, 0.0f,  // нижняя правая вершина
 		-0.5f, -0.5f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, // нижняя левая вершина
-		-0.5f, 0.5f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f	  // верхняя левая вершина
+		-0.5f, 0.5f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 2.0f	  // верхняя левая вершина
 	};
 	unsigned int indices[] = {
 		0, 1, 3, // первый треугольник
@@ -93,12 +95,12 @@ int main()
 	glBindTexture(GL_TEXTURE_2D, texture1); // все последующие GL_TEXTURE_2D-операции теперь будут влиять на данный текстурный объект
 
 	// Установка параметров наложения текстуры
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT); // установка метода наложения текстуры GL_REPEAT (стандартный метод наложения)
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_MIRRORED_REPEAT); // установка метода наложения текстуры GL_REPEAT (стандартный метод наложения)
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_MIRRORED_REPEAT);
 
 	// Установка параметров фильтрации текстуры
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
 	// Загрузка изображения, создание текстуры и генерирование мипмап-уровней
 	int width, height, nrChannels;
@@ -139,16 +141,16 @@ int main()
 	}
 	stbi_image_free(data);
 
-	ourShader.use();
+	ourShader->use();
 
-	glUniform1i(glGetUniformLocation(ourShader.ID, "texture1"), 0);
-	ourShader.setInt("texture2", 1);
+	glUniform1i(glGetUniformLocation(ourShader->ID, "texture1"), 0);
+	ourShader->setInt("texture2", 1);
 
 	// Цикл рендеринга
 	while (!glfwWindowShouldClose(window))
 	{
 		// Обработка ввода
-		processInput(window);
+		processInput(window, ourShader);
 
 		// Рендеринг
 		glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
@@ -161,7 +163,7 @@ int main()
 		glBindTexture(GL_TEXTURE_2D, texture2);
 
 		// Рендеринг ящика
-		ourShader.use();
+		ourShader->use();
 		glBindVertexArray(VAO);
 		glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 
@@ -181,10 +183,22 @@ int main()
 }
 
 // Обработка всех событий ввода: запрос GLFW о нажатии/отпускании кнопки мыши в данном кадре и соответствующая обработка данных событий
-void processInput(GLFWwindow *window)
+void processInput(GLFWwindow *window, Shader *shader)
 {
 	if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
 		glfwSetWindowShouldClose(window, true);
+
+	if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)
+	{
+		textureMultiplier = std::clamp(textureMultiplier + 0.01, 0.0, 1.0);
+		glUniform1f(glGetUniformLocation(shader->ID, "multiplier"), textureMultiplier);
+	}
+
+	if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)
+	{
+		textureMultiplier = std::clamp(textureMultiplier - 0.01, 0.0, 1.0);
+		shader->setFloat("multiplier", textureMultiplier);
+	}
 }
 
 // glfw: всякий раз, когда изменяются размеры окна (пользователем или операционной системой), вызывается данная callback-функция
