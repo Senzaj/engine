@@ -6,6 +6,7 @@
 
 # User-specific files
 *.rsuser
+*.DS_store
 *.suo
 *.user
 *.userosscache
