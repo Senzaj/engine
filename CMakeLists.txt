@@ -8,14 +8,6 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 find_package(glfw3 3.3 REQUIRED)
 find_package(OpenGL REQUIRED)
 
-include(FetchContent)
-FetchContent_Declare(
-	glm
-	GIT_REPOSITORY	https://github.com/g-truc/glm.git
-	GIT_TAG 	0af55ccecd98d4e5a8d1fad7de25ba429d60e863 #refs/tags/1.0.1
-)
-FetchContent_MakeAvailable(glm)
-
 set(GLAD_DIR ${CMAKE_CURRENT_SOURCE_DIR}/lib/glad)
 set(STB_IMAGE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/lib/stb_image)
 set(GLM_DIR ${CMAKE_CURRENT_SOURCE_DIR}/lib/glm)
@@ -44,11 +36,16 @@ add_library(glad STATIC
     ${GLAD_DIR}/src/glad.c
 )
 
+add_library(glm INTERFACE)
+
 target_include_directories(glad PUBLIC
     ${GLAD_DIR}/include
 )
 
 target_include_directories(stb_image PUBLIC ${STB_IMAGE_DIR})
+
+target_include_directories(glm INTERFACE ${GLM_DIR})
+add_library(glm::glm ALIAS glm)
 
 add_executable(${PROJECT_NAME} 
     src/main.cpp
