@@ -19,9 +19,9 @@
             "name": "Mac",
             "includePath": [
                 "${workspaceFolder}/src/**",
-                "${workspaceFolder}/build/_deps/raylib-src/src/**",
-                "${workspaceFolder}/build/_deps/raylib-src/src/external/**",
-                "${workspaceFolder}/include/**"
+                "${workspaceFolder}/lib/glad/include",
+                "${workspaceFolder}/lib/stb_image",
+                "/opt/homebrew/include"
             ],
             "defines": [
                 "_DEBUG",
