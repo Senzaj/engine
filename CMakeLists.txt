@@ -8,8 +8,17 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 find_package(glfw3 3.3 REQUIRED)
 find_package(OpenGL REQUIRED)
 
+include(FetchContent)
+FetchContent_Declare(
+	glm
+	GIT_REPOSITORY	https://github.com/g-truc/glm.git
+	GIT_TAG 	0af55ccecd98d4e5a8d1fad7de25ba429d60e863 #refs/tags/1.0.1
+)
+FetchContent_MakeAvailable(glm)
+
 set(GLAD_DIR ${CMAKE_CURRENT_SOURCE_DIR}/lib/glad)
 set(STB_IMAGE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/lib/stb_image)
+set(GLM_DIR ${CMAKE_CURRENT_SOURCE_DIR}/lib/glm)
 
 if (NOT EXISTS "${GLAD_DIR}/include/glad/glad.h")
     message(FATAL_ERROR "Glad headers not found in ${GLAD_DIR}. Expected: ${GLAD_DIR}/include/glad/glad.h")
@@ -55,6 +64,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     OpenGL::GL
     glad
     stb_image
+    glm::glm
 )
 
 if (WIN32)
