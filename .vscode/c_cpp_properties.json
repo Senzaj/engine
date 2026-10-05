@@ -21,7 +21,8 @@
                 "${workspaceFolder}/src/**",
                 "${workspaceFolder}/lib/glad/include",
                 "${workspaceFolder}/lib/stb_image",
-                "/opt/homebrew/include"
+                "/opt/homebrew/include",
+                "${workspaceFolder}/lib/glm"
             ],
             "defines": [
                 "_DEBUG",
