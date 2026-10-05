@@ -49,7 +49,9 @@ add_library(glm::glm ALIAS glm)
 
 add_executable(${PROJECT_NAME} 
     src/main.cpp
-    src/shaders/shader.cpp
+    src/shader/shader.cpp
+    src/camera/camera.cpp
+
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE

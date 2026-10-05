@@ -7,10 +7,13 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
-#include "shaders/shader.h"
+#include "shader/shader.h"
+#include "camera/camera.h"
 
 void framebuffer_size_callback(GLFWwindow *window, int width, int height);
 void processInput(GLFWwindow *window, Shader *shader);
+void mouse_callback(GLFWwindow *window, double xpos, double ypos);
+void scroll_callback(GLFWwindow *window, double xoffset, double yoffset);
 
 // Константы
 const unsigned int SCR_WIDTH = 900;
@@ -19,9 +22,16 @@ const unsigned int SCR_HEIGHT = 600;
 const char *vertexShaderSource = "resources/shaders/vertexShader.glsl";
 const char *fragmentShaderSource = "resources/shaders/fragmentShader.glsl";
 
-float xCamPos = 0;
-float yCamPos = 0;
-float moveSensetivety = 0.02f;
+// Камера
+Camera camera(glm::vec3(0.0f, 0.0f, 3.f));
+
+bool isFirstMouse = true;
+float lastX = SCR_WIDTH / 2.0;
+float lastY = SCR_HEIGHT / 2.0;
+
+// Тайминги
+float deltaTime = 0.0f; // время между текущим кадром и последним кадром
+float lastFrame = 0.0f;
 
 int main()
 {
@@ -43,8 +53,13 @@ int main()
 		glfwTerminate();
 		return -1;
 	}
+
 	glfwMakeContextCurrent(window);
 	glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+	glfwSetCursorPosCallback(window, mouse_callback);
+	glfwSetScrollCallback(window, scroll_callback);
+
+	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
 	// glad: загрузка всех указателей на OpenGL-функции
 	if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
@@ -52,6 +67,8 @@ int main()
 		std::cout << "Failed to initialize GLAD" << std::endl;
 		return -1;
 	}
+
+	glEnable(GL_DEPTH_TEST);
 
 	// Компилирование нашей шейдерной программы
 	Shader ourShader(vertexShaderSource, fragmentShaderSource);
@@ -197,11 +214,13 @@ int main()
 	ourShader.setInt("texture1", 0);
 	ourShader.setInt("texture2", 1);
 
-	glEnable(GL_DEPTH_TEST);
-
 	// Цикл рендеринга
 	while (!glfwWindowShouldClose(window))
 	{
+		float currentFrame = glfwGetTime();
+		deltaTime = currentFrame - lastFrame;
+		lastFrame = currentFrame;
+
 		// Обработка ввода
 		processInput(window, &ourShader);
 
@@ -218,14 +237,12 @@ int main()
 		// Активируем шейдер
 		ourShader.use();
 
-		// Создаем преобразование
-		glm::mat4 view = glm::mat4(1.0f);
-		glm::mat4 projection = glm::mat4(1.0f);
-		view = glm::translate(view, glm::vec3(xCamPos, yCamPos, -3.0f));
-		projection = glm::perspective(glm::radians(70.0f), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
-
-		ourShader.setMat4("view", view);
+		glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
 		ourShader.setMat4("projection", projection);
+
+		// Создаем преобразование камеры/вида
+		glm::mat4 view = camera.GetViewMatrix();
+		ourShader.setMat4("view", view);
 
 		// Рендерим ящик
 		glBindVertexArray(VAO);
@@ -264,25 +281,14 @@ void processInput(GLFWwindow *window, Shader *shader)
 	if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
 		glfwSetWindowShouldClose(window, true);
 
-	if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)
-	{
-		yCamPos -= moveSensetivety;
-	}
-
-	if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)
-	{
-		yCamPos += moveSensetivety;
-	}
-
-	if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS)
-	{
-		xCamPos = xCamPos - moveSensetivety;
-	}
-
-	if (glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS)
-	{
-		xCamPos = xCamPos + moveSensetivety;
-	}
+	if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
+		camera.ProcessKeyboard(FORWARD, deltaTime);
+	if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
+		camera.ProcessKeyboard(BACKWARD, deltaTime);
+	if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
+		camera.ProcessKeyboard(LEFT, deltaTime);
+	if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
+		camera.ProcessKeyboard(RIGHT, deltaTime);
 }
 
 // glfw: всякий раз, когда изменяются размеры окна (пользователем или операционной системой), вызывается данная callback-функция
@@ -291,4 +297,27 @@ void framebuffer_size_callback(GLFWwindow *window, int width, int height)
 	// Убеждаемся, что окно просмотра соответствует новым размерам окна.
 	// Обратите внимание, высота и ширина будут значительно больше, чем указано, на Retina-дисплеях
 	glViewport(0, 0, width, height);
+}
+
+void mouse_callback(GLFWwindow *window, double xpos, double ypos)
+{
+	if (isFirstMouse)
+	{
+		lastX = xpos;
+		lastY = ypos;
+		isFirstMouse = false;
+	}
+
+	float xoffset = lastX - xpos;
+	float yoffset = -(lastY - ypos);
+
+	lastX = xpos;
+	lastY = ypos;
+
+	camera.ProcessMouseMovement(xoffset, yoffset);
+}
+
+void scroll_callback(GLFWwindow *window, double xoffset, double yoffset)
+{
+	camera.ProcessMouseScroll(yoffset);
 }
