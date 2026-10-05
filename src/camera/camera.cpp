@@ -27,13 +27,16 @@ void Camera::ProcessKeyboard(Camera_Movement direction, float deltaTime)
 {
     float velocity = MovementSpeed * deltaTime;
     if (direction == FORWARD)
-        Position += Front * velocity;
+        Position += glm::normalize(glm::cross(WorldUp, Right)) * velocity; // векторное произведение || Ox & Oz
     if (direction == BACKWARD)
         Position -= Front * velocity;
     if (direction == LEFT)
         Position -= Right * velocity;
     if (direction == RIGHT)
         Position += Right * velocity;
+
+    // Убеждаемся, что пользователь находится на земле
+    Position.y = 0.0f; // эта строка удерживает пользователя на уровне земли (плоскость xz)
 }
 
 void Camera::ProcessMouseMovement(float xoffset, float yoffset, GLboolean constrainPitch)
