@@ -166,9 +166,10 @@ int main()
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 		lightedShader.use();
-		lightedShader.setVec3("lightPos", lightPos);
 		lightedShader.setVec3("objectColor", 1.0f, 0.5f, 0.31f);
 		lightedShader.setVec3("lightColor", 1.0f, 1.0f, 1.0f);
+		lightedShader.setVec3("lightPos", lightPos);
+		lightedShader.setVec3("viewPos", camera.Position);
 
 		glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
 		glm::mat4 view = camera.GetViewMatrix();
@@ -181,6 +182,10 @@ int main()
 
 		glBindVertexArray(cubeVAO);
 		glDrawArrays(GL_TRIANGLES, 0, 36);
+
+		lightPos.x = sin(glfwGetTime()) * 2.0f;
+		lightPos.y = 0.2f + sin(glfwGetTime() / 2.0f) * 0.5f;
+		lightPos.z = cos(glfwGetTime()) * 2.0f;
 
 		lampShader.use();
 		lampShader.setMat4("projection", projection);
