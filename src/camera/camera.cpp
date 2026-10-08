@@ -29,14 +29,15 @@ void Camera::ProcessKeyboard(Camera_Movement direction, float deltaTime)
     if (direction == FORWARD)
         Position += glm::normalize(glm::cross(WorldUp, Right)) * velocity; // векторное произведение || Ox & Oz
     if (direction == BACKWARD)
-        Position -= Front * velocity;
+        Position += glm::normalize(glm::cross(Right, WorldUp)) * velocity; // магия векторного произведения ;)
     if (direction == LEFT)
         Position -= Right * velocity;
     if (direction == RIGHT)
         Position += Right * velocity;
-
-    // Убеждаемся, что пользователь находится на земле
-    Position.y = 0.0f; // эта строка удерживает пользователя на уровне земли (плоскость xz)
+    if (direction == UP)
+        Position += WorldUp * velocity;
+    if (direction == DOWN)
+        Position -= WorldUp * velocity;
 }
 
 void Camera::ProcessMouseMovement(float xoffset, float yoffset, GLboolean constrainPitch)
@@ -75,8 +76,8 @@ void Camera::updateCameraVectors()
     // Вычисляем новый вектор-прямо
     glm::vec3 front;
     front.x = cos(glm::radians(Yaw)) * cos(glm::radians(Pitch));
-    front.y = sin(glm::radians(Pitch));
-    front.z = sin(glm::radians(Yaw)) * cos(glm::radians(Pitch));
+    front.y = -sin(glm::radians(Pitch));
+    front.z = -sin(glm::radians(Yaw)) * cos(glm::radians(Pitch));
     Front = glm::normalize(front);
     // Также пересчитываем вектор-вправо и вектор-вверх
     Right = glm::normalize(glm::cross(Front, WorldUp)); // Нормализуем векторы, потому что их длина стремится к 0 тем больше, чем больше вы смотрите вверх или вниз, что приводит к более медленному движению.
