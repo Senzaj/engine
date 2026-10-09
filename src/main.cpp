@@ -166,6 +166,17 @@ int main()
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 		lightedShader.use();
+
+		lightedShader.setVec3("light.ambient", 1.0f, 1.0f, 1.0f); // обратите внимание, что все цвета света установлены на полную интенсивность
+		lightedShader.setVec3("light.diffuse", 1.0f, 1.0f, 1.0f);
+		lightedShader.setVec3("light.specular", 1.0f, 1.0f, 1.0f);
+
+		// Свойства материала
+		lightedShader.setVec3("material.ambient", 0.0f, 0.1f, 0.06f);
+		lightedShader.setVec3("material.diffuse", 0.0f, 0.5, 0.5);
+		lightedShader.setVec3("material.specular", 0.2, 0.2, 0.2);
+		lightedShader.setFloat("material.shininess", 8.0f);
+
 		lightedShader.setVec3("objectColor", 1.0f, 0.5f, 0.31f);
 		lightedShader.setVec3("lightColor", 1.0f, 1.0f, 1.0f);
 		lightedShader.setVec3("lightPos", lightPos);
