@@ -194,9 +194,9 @@ int main()
 		glBindVertexArray(cubeVAO);
 		glDrawArrays(GL_TRIANGLES, 0, 36);
 
-		lightPos.x = sin(glfwGetTime()) * 2.0f;
-		lightPos.y = 0.2f + sin(glfwGetTime() / 2.0f) * 0.5f;
-		lightPos.z = cos(glfwGetTime()) * 2.0f;
+		lightPos.x = sin(glfwGetTime() / 2.0f) * 3.0f;
+		lightPos.y = 0.2f + sin(glfwGetTime() / 6.0f) * 0.5f;
+		lightPos.z = cos(glfwGetTime() / 2.0f) * 3.0f;
 
 		lampShader.use();
 		lampShader.setMat4("projection", projection);
