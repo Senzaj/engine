@@ -79,7 +79,7 @@ int main()
 	glEnable(GL_DEPTH_TEST);
 
 	// Компилирование нашей шейдерной программы
-	Shader lightedShader(vertexShaderSource, fragmentShaderSource);
+	Shader lightingShader(vertexShaderSource, fragmentShaderSource);
 	Shader lampShader(vertexShaderWhiteSource, fragmentShaderWhiteSource);
 
 	// Указание вершин (и буфера(ов)) и настройка вершинных атрибутов
@@ -140,15 +140,21 @@ int main()
 		glm::vec3(1.5f, 0.2f, -1.5f),
 		glm::vec3(-1.3f, 1.0f, -1.5f)};
 
+	glm::vec3 pointLightPositions[] = {
+		glm::vec3(lightPos.x, lightPos.y, lightPos.z),
+		glm::vec3(2.3f, -3.3f, -4.0f),
+		glm::vec3(-4.0f, 2.0f, -12.0f),
+		glm::vec3(0.0f, 0.0f, -3.0f)};
+
 	// 1. Настраиваем VAO (и VBO) куба
-	unsigned int VBO, cubeVAO;
-	glGenVertexArrays(1, &cubeVAO);
+	unsigned int VBO, lightCubeVAO;
+	glGenVertexArrays(1, &lightCubeVAO);
 	glGenBuffers(1, &VBO);
 
 	glBindBuffer(GL_ARRAY_BUFFER, VBO);
 	glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
 
-	glBindVertexArray(cubeVAO);
+	glBindVertexArray(lightCubeVAO);
 
 	// Координатные атрибуты
 	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void *)0);
@@ -176,7 +182,7 @@ int main()
 	unsigned int specularMap = loadTexture(wooden_container_2_specular);
 	unsigned int emissionMap = loadTexture(matrix_emission);
 
-	lightedShader.use();
+	lightingShader.use();
 
 	// Цикл рендеринга
 	while (!glfwWindowShouldClose(window))
@@ -186,42 +192,84 @@ int main()
 		lastFrame = currentFrame;
 
 		// Обработка ввода
-		processInput(window, &lightedShader);
+		processInput(window, &lightingShader);
 
 		// Рендеринг
 		glClearColor(0.1f, 0.1f, 0.2f, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-		lightedShader.use();
-		lightedShader.setVec3("light.position", camera.Position);
-		lightedShader.setVec3("light.direction", camera.Front);
-		lightedShader.setFloat("light.cutOff", glm::cos(glm::radians(12.5f)));
-		lightedShader.setFloat("light.outerCutOff", glm::cos(glm::radians(25.5f)));
-		lightedShader.setVec3("viewPos", camera.Position);
+		lightingShader.use();
+		lightingShader.setVec3("viewPos", camera.Position);
+		lightingShader.setFloat("material.shininess", 32.0f);
 
-		// Свойства света
-		lightedShader.setVec3("light.ambient", 0.3f, 0.3f, 0.3f);
-		lightedShader.setVec3("light.diffuse", 0.5f, 0.5f, 0.5f);
-		lightedShader.setVec3("light.specular", 1.0f, 1.0f, 1.0f);
+		// Направленный свет
+		lightingShader.setVec3("dirLight.direction", -0.2f, -1.0f, -0.3f);
+		lightingShader.setVec3("dirLight.ambient", 0.05f, 0.05f, 0.05f);
+		lightingShader.setVec3("dirLight.diffuse", 0.4f, 0.4f, 0.4f);
+		lightingShader.setVec3("dirLight.specular", 0.5f, 0.5f, 0.5f);
 
-		lightedShader.setFloat("light.constant", 1.0f);
-		lightedShader.setFloat("light.linear", 0.09f);
-		lightedShader.setFloat("light.quadratic", 0.032f);
+		// Точечный источник света №1
+		lightingShader.setVec3("pointLights[0].position", lightPos);
+		lightingShader.setVec3("pointLights[0].ambient", 0.05f, 0.05f, 0.05f);
+		lightingShader.setVec3("pointLights[0].diffuse", 0.8f, 0.8f, 0.8f);
+		lightingShader.setVec3("pointLights[0].specular", 1.0f, 1.0f, 1.0f);
+		lightingShader.setFloat("pointLights[0].constant", 1.0f);
+		lightingShader.setFloat("pointLights[0].linear", 0.09);
+		lightingShader.setFloat("pointLights[0].quadratic", 0.032);
+
+		// Точечный источник света №2
+		lightingShader.setVec3("pointLights[1].position", pointLightPositions[1]);
+		lightingShader.setVec3("pointLights[1].ambient", 0.05f, 0.05f, 0.05f);
+		lightingShader.setVec3("pointLights[1].diffuse", 0.8f, 0.8f, 0.8f);
+		lightingShader.setVec3("pointLights[1].specular", 1.0f, 1.0f, 1.0f);
+		lightingShader.setFloat("pointLights[1].constant", 1.0f);
+		lightingShader.setFloat("pointLights[1].linear", 0.09);
+		lightingShader.setFloat("pointLights[1].quadratic", 0.032);
+
+		// Точечный источник света №3
+		lightingShader.setVec3("pointLights[2].position", pointLightPositions[2]);
+		lightingShader.setVec3("pointLights[2].ambient", 0.05f, 0.05f, 0.05f);
+		lightingShader.setVec3("pointLights[2].diffuse", 0.8f, 0.8f, 0.8f);
+		lightingShader.setVec3("pointLights[2].specular", 1.0f, 1.0f, 1.0f);
+		lightingShader.setFloat("pointLights[2].constant", 1.0f);
+		lightingShader.setFloat("pointLights[2].linear", 0.09);
+		lightingShader.setFloat("pointLights[2].quadratic", 0.032);
+
+		// Точечный источник света №4
+		lightingShader.setVec3("pointLights[3].position", pointLightPositions[3]);
+		lightingShader.setVec3("pointLights[3].ambient", 0.05f, 0.05f, 0.05f);
+		lightingShader.setVec3("pointLights[3].diffuse", 0.8f, 0.8f, 0.8f);
+		lightingShader.setVec3("pointLights[3].specular", 1.0f, 1.0f, 1.0f);
+		lightingShader.setFloat("pointLights[3].constant", 1.0f);
+		lightingShader.setFloat("pointLights[3].linear", 0.09);
+		lightingShader.setFloat("pointLights[3].quadratic", 0.032);
+
+		// Прожектор
+		lightingShader.setVec3("spotLight.position", camera.Position);
+		lightingShader.setVec3("spotLight.direction", camera.Front);
+		lightingShader.setVec3("spotLight.ambient", 0.0f, 0.0f, 0.0f);
+		lightingShader.setVec3("spotLight.diffuse", 1.0f, 1.0f, 1.0f);
+		lightingShader.setVec3("spotLight.specular", 1.0f, 1.0f, 1.0f);
+		lightingShader.setFloat("spotLight.constant", 1.0f);
+		lightingShader.setFloat("spotLight.linear", 0.09);
+		lightingShader.setFloat("spotLight.quadratic", 0.032);
+		lightingShader.setFloat("spotLight.cutOff", glm::cos(glm::radians(12.5f)));
+		lightingShader.setFloat("spotLight.outerCutOff", glm::cos(glm::radians(15.0f)));
 
 		// Свойства материалов
-		lightedShader.setInt("material.diffuse", 0);
-		lightedShader.setInt("material.specular", 1);
-		lightedShader.setInt("material.emission", 1);
-		lightedShader.setFloat("material.shininess", 64.0f);
+		lightingShader.setInt("material.diffuse", 0);
+		lightingShader.setInt("material.specular", 1);
+		lightingShader.setInt("material.emission", 1);
+		lightingShader.setFloat("material.shininess", 64.0f);
 
 		glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
 		glm::mat4 view = camera.GetViewMatrix();
 
-		lightedShader.setMat4("projection", projection);
-		lightedShader.setMat4("view", view);
+		lightingShader.setMat4("projection", projection);
+		lightingShader.setMat4("view", view);
 
 		glm::mat4 model = glm::mat4(1.0f);
-		lightedShader.setMat4("model", model);
+		lightingShader.setMat4("model", model);
 
 		glActiveTexture(GL_TEXTURE0);
 		glBindTexture(GL_TEXTURE_2D, diffuseMap);
@@ -232,7 +280,7 @@ int main()
 		glActiveTexture(GL_TEXTURE2);
 		glBindTexture(GL_TEXTURE_2D, emissionMap);
 
-		glBindVertexArray(cubeVAO);
+		glBindVertexArray(lightCubeVAO);
 		for (unsigned int i = 0; i < 10; i++)
 		{
 			// Вычисляем матрицу модели для каждого объекта и передаем её в шейдер
@@ -240,7 +288,7 @@ int main()
 			model = glm::translate(model, cubePositions[i]);
 			float angle = 20.0f * i;
 			model = glm::rotate(model, glm::radians(angle), glm::vec3(1.0f, 0.3f, 0.5f));
-			lightedShader.setMat4("model", model);
+			lightingShader.setMat4("model", model);
 
 			glDrawArrays(GL_TRIANGLES, 0, 36);
 		}
@@ -252,10 +300,17 @@ int main()
 		lampShader.use();
 		lampShader.setMat4("projection", projection);
 		lampShader.setMat4("view", view);
-		model = glm::mat4(1.0f);
-		model = glm::translate(model, lightPos);
-		model = glm::scale(model, glm::vec3(0.2f)); // куб меньшего размера
-		lampShader.setMat4("model", model);
+
+		glBindVertexArray(lightCubeVAO);
+		for (unsigned int i = 0; i < 4; i++)
+		{
+			model = glm::mat4(1.0f);
+
+			model = glm::translate(model, i == 0 ? lightPos : pointLightPositions[i]);
+			model = glm::scale(model, glm::vec3(0.2f)); // меньший куб
+			lampShader.setMat4("model", model);
+			glDrawArrays(GL_TRIANGLES, 0, 36);
+		}
 
 		glBindVertexArray(lightVAO);
 		glDrawArrays(GL_TRIANGLES, 0, 36);
@@ -266,7 +321,7 @@ int main()
 	}
 
 	// Опционально: освобождаем все ресурсы, как только они выполнили свое предназначение
-	glDeleteVertexArrays(1, &cubeVAO);
+	glDeleteVertexArrays(1, &lightCubeVAO);
 	glDeleteVertexArrays(1, &lightVAO);
 	glDeleteBuffers(1, &VBO);
 
