@@ -75,15 +75,30 @@ Mesh Model::processMesh(aiMesh *mesh, const aiScene *scene)
         else
             vertex.texCoords = glm::vec2(0.0f, 0.0f);
 
-        vector.x = mesh->mTangents[i].x;
-        vector.y = mesh->mTangents[i].y;
-        vector.z = mesh->mTangents[i].z;
-        vertex.tangent = vector;
+        if (mesh->mTangents)
+        {
+            vector.x = mesh->mTangents[i].x;
+            vector.y = mesh->mTangents[i].y;
+            vector.z = mesh->mTangents[i].z;
+            vertex.tangent = vector;
+        }
+        else
+        {
+            vertex.tangent = glm::vec3(0.0f);
+        }
 
-        vector.x = mesh->mBitangents[i].x;
-        vector.y = mesh->mBitangents[i].y;
-        vector.z = mesh->mBitangents[i].z;
-        vertex.bitangent = vector;
+        if (mesh->mBitangents)
+        {
+            vector.x = mesh->mBitangents[i].x;
+            vector.y = mesh->mBitangents[i].y;
+            vector.z = mesh->mBitangents[i].z;
+            vertex.bitangent = vector;
+        }
+        else
+        {
+            vertex.bitangent = glm::vec3(0.0f);
+        }
+
         vertices.push_back(vertex);
     }
     for (unsigned int i = 0; i < mesh->mNumFaces; i++)
@@ -145,6 +160,18 @@ vector<Texture> Model::loadMaterialTextures(aiMaterial *mat, aiTextureType type,
 unsigned int Model::TextureFromFile(const char *path, const string &directory, bool gamma)
 {
     string filename = string(path);
+
+    // 1. Заменяем Windows-слэши на обычные
+    std::replace(filename.begin(), filename.end(), '\\', '/');
+
+    // 2. Отрезаем всё, что идет до самого файла, оставляя только "backpack_diffuse.jpg"
+    size_t last_slash = filename.find_last_of('/');
+    if (last_slash != string::npos)
+    {
+        filename = filename.substr(last_slash + 1);
+    }
+
+    // 3. Теперь склеиваем с папкой модели
     filename = directory + '/' + filename;
 
     unsigned int textureID;
@@ -163,6 +190,7 @@ unsigned int Model::TextureFromFile(const char *path, const string &directory, b
             format = GL_RGBA;
 
         glBindTexture(GL_TEXTURE_2D, textureID);
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
         glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, format, GL_UNSIGNED_BYTE, data);
         glGenerateMipmap(GL_TEXTURE_2D);
 
