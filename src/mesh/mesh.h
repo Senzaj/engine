@@ -10,23 +10,26 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
-#include <shader.h>
+#include <shader/shader.h>
 
 #include <string>
 #include <vector>
-using namespace std;
 
+using namespace std;
 struct Vertex
 {
     glm::vec3 position;
     glm::vec3 normal;
     glm::vec2 texCoords;
+    glm::vec3 tangent;
+    glm::vec3 bitangent;
 };
 
 struct Texture
 {
     unsigned int id;
     string type;
+    string path;
 };
 
 class Mesh
