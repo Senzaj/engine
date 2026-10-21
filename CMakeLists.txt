@@ -5,6 +5,35 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
+set(ASSIMP_BUILD_TESTS OFF CACHE INTERNAL "Build assimp tests")
+set(ASSIMP_BUILD_ASSIMP_TOOLS OFF CACHE INTERNAL "Build assimp tools")
+set(ASSIMP_INSTALL OFF CACHE INTERNAL "Disable assimp install target")
+set(INJECT_DEBUG_POSTFIX OFF CACHE INTERNAL "Disable debug postfix for libraries")
+
+set(ASSIMP_BUILD_ALL_IMPORTERS_BY_DEFAULT OFF CACHE INTERNAL "")
+set(ASSIMP_BUILD_GLTF_IMPORTER ON CACHE INTERNAL "")
+set(ASSIMP_BUILD_OBJ_IMPORTER ON CACHE INTERNAL "")
+set(ASSIMP_BUILD_FBX_IMPORTER ON CACHE INTERNAL "")
+set(ASSIMP_BUILD_BLEND_IMPORTER ON CACHE INTERNAL "")
+set(ASSIMP_BUILD_COLLADA_IMPORTER ON CACHE INTERNAL "")
+set(ASSIMP_BUILD_STL_IMPORTER ON CACHE INTERNAL "")
+
+set(ASSIMP_WARNINGS_AS_ERRORS OFF CACHE INTERNAL "Treat assimp warnings as errors")
+
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" OR CMAKE_CXX_COMPILER_ID MATCHES "AppleClang")
+    add_compile_options(-Wno-error=nontrivial-memcall -Wno-nontrivial-memcall)
+endif()
+
+include(FetchContent)
+FetchContent_Declare(
+    assimp
+    GIT_REPOSITORY https://github.com/assimp/assimp
+    GIT_TAG        v5.4.3 
+)
+FetchContent_MakeAvailable(assimp)
+
+
 find_package(glfw3 3.3 REQUIRED)
 find_package(OpenGL REQUIRED)
 
@@ -51,7 +80,7 @@ add_executable(${PROJECT_NAME}
     src/main.cpp
     src/shader/shader.cpp
     src/camera/camera.cpp
-
+    src/mesh/mesh.cpp
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE
@@ -64,6 +93,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     glad
     stb_image
     glm::glm
+    assimp
 )
 
 if (WIN32)
