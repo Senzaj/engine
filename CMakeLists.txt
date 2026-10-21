@@ -81,9 +81,11 @@ add_executable(${PROJECT_NAME}
     src/shader/shader.cpp
     src/camera/camera.cpp
     src/mesh/mesh.cpp
+    src/model/model.cpp
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE
+ ${CMAKE_CURRENT_SOURCE_DIR}/src 
     ${GLAD_DIR}/include
 )
 

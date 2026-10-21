@@ -22,7 +22,10 @@
                 "${workspaceFolder}/lib/glad/include",
                 "${workspaceFolder}/lib/stb_image",
                 "/opt/homebrew/include",
-                "${workspaceFolder}/lib/glm"
+                "${workspaceFolder}/lib/glm",
+                "${workspaceFolder}",
+                "${workspaceFolder}/out/build/Clang 21.0.0 arm64-apple-darwin25.6.0/_deps/assimp-build/include",
+                "${workspaceFolder}/out/build/Clang 21.0.0 arm64-apple-darwin25.6.0/_deps/assimp-src/include"
             ],
             "defines": [
                 "_DEBUG",
