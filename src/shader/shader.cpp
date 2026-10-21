@@ -1,4 +1,4 @@
-#include <glad/glad.h> // подключаем glad для активации всех заголовочных файлов OpenGL
+#include <glad/glad.h>
 
 #include <string>
 #include <fstream>
