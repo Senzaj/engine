@@ -1,6 +1,7 @@
 #include "mesh.h"
 #include <utility>
 
+// Загружает геометрию в OpenGL и вычисляет центр меша для сортировки.
 Mesh::Mesh(const std::vector<Vertex>& vertices, const std::vector<unsigned int>& indices,
            const Material& material)
     : indexCount(static_cast<GLsizei>(indices.size())), material(material)
@@ -42,6 +43,7 @@ Mesh::Mesh(const std::vector<Vertex>& vertices, const std::vector<unsigned int>&
     glBindVertexArray(0);
 }
 
+// Передаёт владение буферами, чтобы они освобождались один раз.
 Mesh::Mesh(Mesh&& other) noexcept
     : VAO(std::exchange(other.VAO, 0)), VBO(std::exchange(other.VBO, 0)),
       EBO(std::exchange(other.EBO, 0)), indexCount(other.indexCount),
@@ -54,6 +56,7 @@ Mesh::~Mesh()
     glDeleteVertexArrays(1, &VAO);
 }
 
+// Привязывает карту материала к текстурному слоту.
 static void bindMap(Shader& shader, const TextureMap& map, GLuint fallback, int unit,
                     const char* samplerName, const char* enabledName)
 {
@@ -63,6 +66,7 @@ static void bindMap(Shader& shader, const TextureMap& map, GLuint fallback, int 
     glBindTexture(GL_TEXTURE_2D, map.id ? map.id : fallback);
 }
 
+// Передаёт материал шейдеру и рисует меш.
 void Mesh::Draw(Shader& shader, GLuint fallback) const
 {
     shader.setVec4("baseColor", material.color);

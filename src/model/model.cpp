@@ -8,15 +8,16 @@
 
 namespace fs = std::filesystem;
 
+// Приводит UV к верхнему краю изображения как началу отсчёта.
 static glm::vec2 textureUV(const aiMesh& mesh, const TextureMap& map, unsigned int index, UvOrigin origin)
 {
     if (!map.id) return {};
     const aiVector3D& uv = mesh.mTextureCoords[map.uvChannel][index];
-    // Первая строка изображения — верхняя.
     float v = origin == UvOrigin::BottomLeft ? 1.0f - uv.y : uv.y;
     return {uv.x, v};
 }
 
+// Собирает вершины и UV для каждой карты материала.
 static std::vector<Vertex> readVertices(const aiMesh& mesh, const Material& material, UvOrigin uvOrigin)
 {
     std::vector<Vertex> vertices(mesh.mNumVertices);
@@ -36,6 +37,7 @@ static std::vector<Vertex> readVertices(const aiMesh& mesh, const Material& mate
             const aiVector3D& t = mesh.mTangents[index];
             const aiVector3D& b = mesh.mBitangents[index];
             glm::vec3 tangent(t.x, t.y, t.z);
+            // Знак сохраняет направление второй оси на зеркальных участках UV.
             float orientation = glm::dot(glm::cross(vertex.normal, tangent), glm::vec3(b.x, b.y, b.z));
             vertex.tangent = glm::vec4(tangent, orientation < 0 ? -1.f : 1.f);
         }
@@ -43,6 +45,7 @@ static std::vector<Vertex> readVertices(const aiMesh& mesh, const Material& mate
     return vertices;
 }
 
+// Собирает индексы треугольников для OpenGL.
 static std::vector<unsigned int> readTriangleIndices(const aiMesh& mesh)
 {
     std::vector<unsigned int> indices;
@@ -57,11 +60,12 @@ static std::vector<unsigned int> readTriangleIndices(const aiMesh& mesh)
     return indices;
 }
 
+// Импортирует модель, центрирует её и создаёт меши.
 Model::Model(const fs::path& path, UvOrigin uvOrigin)
 {
     Assimp::Importer importer;
     importer.SetPropertyInteger(AI_CONFIG_PP_SBP_REMOVE, aiPrimitiveType_POINT | aiPrimitiveType_LINE);
-    // Сохраняем части модели отдельно для сортировки прозрачных поверхностей.
+    // Отдельные меши нужны для сортировки прозрачных частей.
     importer.SetPropertyBool(AI_CONFIG_PP_PTV_KEEP_HIERARCHY, true);
     importer.SetPropertyBool(AI_CONFIG_PP_PTV_NORMALIZE, true);
 
@@ -73,8 +77,7 @@ Model::Model(const fs::path& path, UvOrigin uvOrigin)
         return;
     }
 
-    // У каждого sampler в OpenGL должна быть привязана полноценная текстура.
-    // Для отсутствующих карт используем один белый пиксель на всю модель.
+    // Белый пиксель заменяет отсутствующие карты в слотах текстур.
     const unsigned char white[] = {255, 255, 255, 255};
     glGenTextures(1, &whiteTexture);
     glBindTexture(GL_TEXTURE_2D, whiteTexture);
@@ -97,6 +100,7 @@ Model::Model(const fs::path& path, UvOrigin uvOrigin)
     }
 }
 
+// Читает параметры материала и привязки текстур из Assimp.
 Material Model::readMaterial(const aiScene& scene, const aiMesh& mesh, const fs::path& directory,
                              UvOrigin uvOrigin)
 {
@@ -131,7 +135,7 @@ Material Model::readMaterial(const aiScene& scene, const aiMesh& mesh, const fs:
 
     aiString mode;
     if (source.Get(AI_MATKEY_GLTF_ALPHAMODE, mode) == AI_SUCCESS) {
-        // glTF хранит шероховатость в зелёном канале, металличность — в синем.
+        // В glTF зелёный канал хранит шероховатость, синий — металличность.
         material.packedMetallicRoughness = true;
         int doubleSided = 0;
         source.Get(AI_MATKEY_TWOSIDED, doubleSided);
@@ -141,7 +145,7 @@ Material Model::readMaterial(const aiScene& scene, const aiMesh& mesh, const fs:
         if (alphaMode == "BLEND") material.alphaMode = AlphaMode::Blend;
         source.Get(AI_MATKEY_GLTF_ALPHACUTOFF, material.alphaCutoff);
     } else {
-        // Для обычного OBJ направление V при загрузке картинки было перевёрнуто.
+        // Сохраняет направление нормалей при смене направления V.
         if (uvOrigin == UvOrigin::BottomLeft) material.normalUvSign = -1.f;
         source.Get(AI_MATKEY_OPACITY, material.color.a);
         if (material.color.a < 1 || material.opacityMap.id || texturesWithAlpha.contains(material.baseColorMap.id)) {
@@ -151,6 +155,7 @@ Material Model::readMaterial(const aiScene& scene, const aiMesh& mesh, const fs:
     return material;
 }
 
+// Загружает пиксели в видеопамять и проверяет наличие прозрачности.
 static GLuint uploadTexture(int width, int height, GLenum format, const void* pixels, std::set<GLuint>& texturesWithAlpha)
 {
     GLuint texture;
@@ -169,19 +174,21 @@ static GLuint uploadTexture(int width, int height, GLenum format, const void* pi
     return texture;
 }
 
+// Читает внешнюю текстуру по пути из материала.
 static unsigned char* readImageFile(const fs::path& directory, std::string name, int& width, int& height)
 {
     std::replace(name.begin(), name.end(), '\\', '/');
     fs::path path = directory / name;
     auto pixels = stbi_load(path.string().c_str(), &width, &height, nullptr, STBI_rgb_alpha);
     if (!pixels && fs::path(name).has_parent_path()) {
-        // Иногда экспортёр сохраняет путь с компьютера автора, а картинка лежит рядом с моделью.
+        // Если исходный путь недоступен, ищем картинку рядом с моделью.
         path = directory / path.filename();
         pixels = stbi_load(path.string().c_str(), &width, &height, nullptr, STBI_rgb_alpha);
     }
     return pixels;
 }
 
+// Загружает встроенную или внешнюю текстуру и сохраняет её в кэше.
 GLuint Model::loadTexture(const aiScene& scene, const fs::path& directory, std::string name)
 {
     if (textures.contains(name)) {
@@ -190,7 +197,6 @@ GLuint Model::loadTexture(const aiScene& scene, const fs::path& directory, std::
 
     const aiTexture* embedded = scene.GetEmbeddedTexture(name.c_str());
     if (embedded && embedded->mHeight > 0) {
-        // Assimp уже распаковал это изображение в массив пикселей BGRA.
         GLuint texture = uploadTexture(embedded->mWidth, embedded->mHeight, GL_BGRA, embedded->pcData, texturesWithAlpha);
         textures[name] = texture;
         return texture;
@@ -199,7 +205,7 @@ GLuint Model::loadTexture(const aiScene& scene, const fs::path& directory, std::
     int width, height;
     unsigned char* pixels;
     if (embedded) {
-        // Для встроенного PNG или JPEG Assimp хранит размер файла в поле mWidth.
+        // У сжатой текстуры mWidth хранит размер в байтах.
         auto bytes = reinterpret_cast<const unsigned char*>(embedded->pcData);
         pixels = stbi_load_from_memory(bytes, embedded->mWidth, &width, &height, nullptr, STBI_rgb_alpha);
     } else {
@@ -225,6 +231,7 @@ Model::~Model()
     }
 }
 
+// Рисует непрозрачные меши, затем прозрачные от дальних к ближним.
 void Model::Draw(Shader& shader, const glm::mat4& view) const
 {
     std::vector<const Mesh*> transparent;
@@ -237,7 +244,6 @@ void Model::Draw(Shader& shader, const glm::mat4& view) const
     }
     if (transparent.empty()) return;
 
-    // В пространстве камеры более далёкие объекты имеют меньшую координату Z.
     auto depth = [&](const Mesh* mesh) { return (view * glm::vec4(mesh->center(), 1)).z; };
     std::stable_sort(transparent.begin(), transparent.end(), [&](const Mesh* a, const Mesh* b) {
         return depth(a) < depth(b);
@@ -245,6 +251,7 @@ void Model::Draw(Shader& shader, const glm::mat4& view) const
 
     glEnable(GL_BLEND);
     glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+    // Прозрачные части проверяют глубину, но не перекрывают друг друга в буфере глубины.
     glDepthMask(GL_FALSE);
     for (const Mesh* mesh : transparent) mesh->Draw(shader, whiteTexture);
     glDepthMask(GL_TRUE);

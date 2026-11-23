@@ -31,7 +31,7 @@ struct Vertex
     glm::vec3 position{};
     glm::vec3 normal{};
     glm::vec2 colorUV{}, normalUV{}, metallicUV{}, roughnessUV{}, opacityUV{};
-    glm::vec4 tangent{}; // XYZ — направление вдоль U, W — ориентация второй оси.
+    glm::vec4 tangent{};
 };
 
 class Mesh

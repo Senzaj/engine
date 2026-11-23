@@ -18,18 +18,21 @@ Camera::Camera(float posX, float posY, float posZ, float upX, float upY, float u
     updateCameraVectors();
 }
 
+// Строит матрицу вида по положению камеры и направлению взгляда.
 glm::mat4 Camera::GetViewMatrix()
 {
     return glm::lookAt(Position, Position + Front, Up);
 }
 
+// Перемещает камеру с учётом времени между кадрами.
 void Camera::ProcessKeyboard(Camera_Movement direction, float deltaTime)
 {
     float velocity = MovementSpeed * deltaTime;
     if (direction == FORWARD)
-        Position += glm::normalize(glm::cross(WorldUp, Right)) * velocity; // векторное произведение || Ox & Oz
+        // Векторное произведение даёт направление вперёд в горизонтальной плоскости.
+        Position += glm::normalize(glm::cross(WorldUp, Right)) * velocity;
     if (direction == BACKWARD)
-        Position += glm::normalize(glm::cross(Right, WorldUp)) * velocity; // магия векторного произведения ;)
+        Position += glm::normalize(glm::cross(Right, WorldUp)) * velocity;
     if (direction == LEFT)
         Position -= Right * velocity;
     if (direction == RIGHT)
@@ -40,6 +43,7 @@ void Camera::ProcessKeyboard(Camera_Movement direction, float deltaTime)
         Position -= WorldUp * velocity;
 }
 
+// Меняет углы обзора по движению мыши.
 void Camera::ProcessMouseMovement(float xoffset, float yoffset, GLboolean constrainPitch)
 {
     xoffset *= MouseSensitivity;
@@ -48,7 +52,7 @@ void Camera::ProcessMouseMovement(float xoffset, float yoffset, GLboolean constr
     Yaw += xoffset;
     Pitch += yoffset;
 
-    // Убеждаемся, что когда тангаж выходит за пределы обзора, экран не переворачивается
+    // Ограничение наклона защищает вид от переворота.
     if (constrainPitch)
     {
         if (Pitch > 89.0f)
@@ -57,10 +61,10 @@ void Camera::ProcessMouseMovement(float xoffset, float yoffset, GLboolean constr
             Pitch = -89.0f;
     }
 
-    // Обновляем значения вектора-прямо, вектора-вправо и вектора-вверх, используя обновленные значения углов Эйлера
     updateCameraVectors();
 }
 
+// Меняет угол обзора в допустимых пределах.
 void Camera::ProcessMouseScroll(float yoffset)
 {
     if (Zoom >= MIN_ZOOM && Zoom <= MAX_ZOOM)
@@ -71,15 +75,14 @@ void Camera::ProcessMouseScroll(float yoffset)
         Zoom = MAX_ZOOM;
 }
 
+// Пересчитывает оси камеры из углов поворота и наклона.
 void Camera::updateCameraVectors()
 {
-    // Вычисляем новый вектор-прямо
     glm::vec3 front;
     front.x = cos(glm::radians(Yaw)) * cos(glm::radians(Pitch));
     front.y = -sin(glm::radians(Pitch));
     front.z = -sin(glm::radians(Yaw)) * cos(glm::radians(Pitch));
     Front = glm::normalize(front);
-    // Также пересчитываем вектор-вправо и вектор-вверх
-    Right = glm::normalize(glm::cross(Front, WorldUp)); // Нормализуем векторы, потому что их длина стремится к 0 тем больше, чем больше вы смотрите вверх или вниз, что приводит к более медленному движению.
+    Right = glm::normalize(glm::cross(Front, WorldUp));
     Up = glm::normalize(glm::cross(Right, Front));
 }

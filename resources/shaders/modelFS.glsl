@@ -9,11 +9,13 @@ uniform float brightness;
 uniform float ambientIntensity;
 uniform vec4 baseColor;
 uniform float metallicFactor, roughnessFactor, normalScale, normalUvSign, alphaCutoff;
-uniform int alphaMode; // 0 — непрозрачный, 1 — маска, 2 — смешивание
+// Коды режима альфа: 0 — непрозрачный, 1 — маска, 2 — смешивание.
+uniform int alphaMode;
 uniform bool packedMetallicRoughness;
 uniform sampler2D colorMap, normalMap, metallicMap, roughnessMap, opacityMap;
 uniform bool hasColorMap, hasNormalMap, hasMetallicMap, hasRoughnessMap, hasOpacityMap;
 
+// Переводит нормаль из карты в координаты сцены.
 vec3 surfaceNormal()
 {
     vec3 n = normalize(normal);
@@ -22,7 +24,7 @@ vec3 surfaceNormal()
     vec3 t = tangent.xyz;
     float handedness = tangent.w;
     if (dot(t, t) < 0.000001) {
-        // Если в модели нет касательных, строим оси U и V по самому треугольнику.
+        // Без касательных восстанавливаем направления U и V по производным.
         vec2 uvX = dFdx(normalUV), uvY = dFdy(normalUV);
         float determinant = uvX.x * uvY.y - uvX.y * uvY.x;
         if (abs(determinant) < 1e-12) return n;
@@ -40,8 +42,7 @@ vec3 surfaceNormal()
     return normalize(t * sampled.x + b * sampled.y + n * sampled.z);
 }
 
-// Микрофасеточная модель GGX: шероховатость расширяет блик,
-// металличность задаёт его цвет и уменьшает рассеянную составляющую.
+// Модель GGX рассчитывает рассеянный свет и блик с учётом материала.
 vec3 pointLighting(vec3 albedo, vec3 n, float metallic, float roughness)
 {
     vec3 toLight = lightPos - position;
@@ -67,12 +68,13 @@ vec3 pointLighting(vec3 albedo, vec3 n, float metallic, float roughness)
     return albedo * ambientIntensity + (diffuse + specular) * lightColor * intensity * nl;
 }
 
+// Применяет карты материала, освещение и прозрачность.
 void main()
 {
     vec4 color = baseColor;
     if (hasColorMap) {
         vec4 sampleColor = texture(colorMap, colorUV);
-        // Изображение цвета закодировано в sRGB, карты параметров уже линейные.
+        // Переводим цвет из sRGB в линейное пространство перед расчётом света.
         color.rgb *= pow(sampleColor.rgb, vec3(2.2));
         color.a *= sampleColor.a;
     }
@@ -92,7 +94,7 @@ void main()
         roughness *= packedMetallicRoughness ? value.g : value.r;
     }
     vec3 lit = pointLighting(color.rgb, n, clamp(metallic, 0.0, 1.0), clamp(roughness, 0.05, 1.0));
-    // Сжатие яркости сохраняет форму блика даже на очень гладком металле.
+    // Сжимаем яркость бликов и переводим цвет для вывода на экран.
     vec3 displayColor = pow(lit / (1.0 + lit), vec3(1.0 / 2.2));
     FragColor = vec4(displayColor, alphaMode == 2 ? color.a : 1.0);
 }

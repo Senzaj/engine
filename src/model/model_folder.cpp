@@ -5,6 +5,7 @@ namespace fs = std::filesystem;
 
 ModelFolder::ModelFolder(fs::path directory) : directory(std::move(directory)) {}
 
+// Собирает размеры и время изменения файлов во всех подпапках.
 bool ModelFolder::scanFiles(FileList& result) const
 {
     std::error_code error;
@@ -25,6 +26,7 @@ bool ModelFolder::scanFiles(FileList& result) const
     return !error;
 }
 
+// При изменении файлов выбирает модель, которую удалось загрузить.
 void ModelFolder::refresh()
 {
     FileList snapshot;
@@ -46,8 +48,7 @@ void ModelFolder::refresh()
             candidates.push_back({path, info.modified, changed, path == selected});
         }
     }
-    // При копировании дата файла может остаться старой. Поэтому сначала пробуем
-    // новые и изменённые модели, затем текущую и только потом смотрим на дату.
+    // Новые и изменённые файлы идут первыми: копирование может сохранить старую дату.
     std::stable_sort(candidates.begin(), candidates.end(), [](const Candidate& a, const Candidate& b) {
         if (a.changed != b.changed) return a.changed;
         if (a.alreadySelected != b.alreadySelected) return a.alreadySelected;
@@ -71,7 +72,7 @@ void ModelFolder::refresh()
     auto sample = directory.parent_path() / "resources/objects/backpack/backpack.obj";
     std::error_code error;
     if (fs::is_regular_file(sample, error)) {
-        // UV-развёртка демонстрационного рюкзака начинается в верхнем левом углу.
+        // У демонстрационного рюкзака вертикальная координата UV отсчитывается сверху.
         current = std::make_unique<Model>(sample, UvOrigin::TopLeft);
     }
     std::cout << "Drop a model into " << directory << std::endl;
