@@ -10,13 +10,7 @@ set(ASSIMP_BUILD_ASSIMP_TOOLS OFF CACHE INTERNAL "Build assimp tools")
 set(ASSIMP_INSTALL OFF CACHE INTERNAL "Disable assimp install target")
 set(INJECT_DEBUG_POSTFIX OFF CACHE INTERNAL "Disable debug postfix for libraries")
 
-set(ASSIMP_BUILD_ALL_IMPORTERS_BY_DEFAULT OFF CACHE INTERNAL "")
-set(ASSIMP_BUILD_GLTF_IMPORTER ON CACHE INTERNAL "")
-set(ASSIMP_BUILD_OBJ_IMPORTER ON CACHE INTERNAL "")
-set(ASSIMP_BUILD_FBX_IMPORTER ON CACHE INTERNAL "")
-set(ASSIMP_BUILD_BLEND_IMPORTER ON CACHE INTERNAL "")
-set(ASSIMP_BUILD_COLLADA_IMPORTER ON CACHE INTERNAL "")
-set(ASSIMP_BUILD_STL_IMPORTER ON CACHE INTERNAL "")
+set(ASSIMP_BUILD_ALL_IMPORTERS_BY_DEFAULT ON CACHE INTERNAL "")
 
 set(ASSIMP_WARNINGS_AS_ERRORS OFF CACHE INTERNAL "Treat assimp warnings as errors")
 
@@ -78,6 +72,7 @@ add_library(glm::glm ALIAS glm)
 
 add_executable(${PROJECT_NAME} 
     src/main.cpp
+    src/model/model_folder.cpp
     src/shader/shader.cpp
     src/camera/camera.cpp
     src/mesh/mesh.cpp
@@ -115,6 +110,7 @@ if (APPLE)
 endif()
 
 add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:${PROJECT_NAME}>/models"
     COMMAND ${CMAKE_COMMAND} -E copy_directory
     "${CMAKE_CURRENT_SOURCE_DIR}/resources"
     "$<TARGET_FILE_DIR:${PROJECT_NAME}>/resources"

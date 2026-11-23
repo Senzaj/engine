@@ -1,31 +1,28 @@
 #pragma once
 
-#include <iostream>
-
-#include <assimp/Importer.hpp>
-#include <assimp/scene.h>
-#include <assimp/postprocess.h>
-
-#include <shader/shader.h>
+#include <filesystem>
+#include <map>
+#include <set>
 #include <mesh/mesh.h>
+#include <assimp/scene.h>
 
-using namespace std;
+enum class UvOrigin { BottomLeft, TopLeft };
 
 class Model
 {
 public:
-    Model(char *path);
-
-    void Draw(Shader &shader);
+    explicit Model(const std::filesystem::path& path, UvOrigin uvOrigin = UvOrigin::BottomLeft);
+    ~Model();
+    Model(const Model&) = delete;
+    bool loaded() const { return !meshes.empty(); }
+    void Draw(Shader& shader, const glm::mat4& view) const;
 
 private:
-    vector<Texture> textures_loaded;
-    vector<Mesh> meshes;
-    string directory;
-
-    void loadModel(string path);
-    void processNode(aiNode *node, const aiScene *scene);
-    Mesh processMesh(aiMesh *mesh, const aiScene *scene);
-    vector<Texture> loadMaterialTextures(aiMaterial *mat, aiTextureType type, string typeName);
-    unsigned int TextureFromFile(const char *path, const string &directory, bool gamma);
+    std::vector<Mesh> meshes;
+    std::map<std::string, GLuint> textures;
+    std::set<GLuint> texturesWithAlpha;
+    GLuint whiteTexture = 0;
+    Material readMaterial(const aiScene& scene, const aiMesh& mesh, const std::filesystem::path& directory,
+                          UvOrigin uvOrigin);
+    GLuint loadTexture(const aiScene& scene, const std::filesystem::path& directory, std::string name);
 };

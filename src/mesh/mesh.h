@@ -1,50 +1,55 @@
 #pragma once
 
-#include <iostream>
-#include <glm/glm.hpp>
-#include <glm/gtc/matrix_transform.hpp>
-#include <glm/gtc/type_ptr.hpp>
-
-#include <glad/glad.h>
-
-#include <glm/glm.hpp>
-#include <glm/gtc/matrix_transform.hpp>
-
 #include <shader/shader.h>
-
-#include <string>
 #include <vector>
 
-using namespace std;
-struct Vertex
+struct TextureMap
 {
-    glm::vec3 position;
-    glm::vec3 normal;
-    glm::vec2 texCoords;
-    glm::vec3 tangent;
-    glm::vec3 bitangent;
+    GLuint id = 0;
+    unsigned int uvChannel = 0;
 };
 
-struct Texture
+enum class AlphaMode { Opaque, Mask, Blend };
+
+struct Material
 {
-    unsigned int id;
-    string type;
-    string path;
+    glm::vec4 color{1.0f};
+    float metallic = 0.0f;
+    float roughness = 0.8f;
+    float normalScale = 1.0f;
+    float alphaCutoff = 0.5f;
+    AlphaMode alphaMode = AlphaMode::Opaque;
+    bool doubleSided = true;
+    bool packedMetallicRoughness = false;
+    float normalUvSign = 1.0f;
+
+    TextureMap baseColorMap, normalMap, metallicMap, roughnessMap, opacityMap;
+};
+
+struct Vertex
+{
+    glm::vec3 position{};
+    glm::vec3 normal{};
+    glm::vec2 colorUV{}, normalUV{}, metallicUV{}, roughnessUV{}, opacityUV{};
+    glm::vec4 tangent{}; // XYZ — направление вдоль U, W — ориентация второй оси.
 };
 
 class Mesh
 {
 public:
-    vector<Vertex> vertices;
-    vector<unsigned int> indices;
-    vector<Texture> textures;
-
-    Mesh(vector<Vertex> vertices, vector<unsigned int> indices, vector<Texture> textures);
-
-    void Draw(Shader shader);
+    Mesh(const std::vector<Vertex>& vertices, const std::vector<unsigned int>& indices,
+         const Material& material = {});
+    ~Mesh();
+    Mesh(const Mesh&) = delete;
+    Mesh(Mesh&& other) noexcept;
+    void drawGeometry() const;
+    void Draw(Shader& shader, GLuint fallback) const;
+    bool transparent() const { return material.alphaMode == AlphaMode::Blend; }
+    glm::vec3 center() const { return meshCenter; }
 
 private:
-    unsigned int VAO, VBO, EBO;
-
-    void setupMesh();
+    GLuint VAO = 0, VBO = 0, EBO = 0;
+    GLsizei indexCount;
+    Material material;
+    glm::vec3 meshCenter{};
 };

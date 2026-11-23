@@ -6,7 +6,7 @@
 #include <iostream>
 #include "shader.h"
 
-Shader::Shader(const char *vertexPath, const char *fragmentPath, const char *geometryPath)
+Shader::Shader(const std::filesystem::path& vertexPath, const std::filesystem::path& fragmentPath, const char *geometryPath)
 {
     std::string vertexCode;
     std::string fragmentCode;

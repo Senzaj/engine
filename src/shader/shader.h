@@ -3,6 +3,7 @@
 #include <glad/glad.h>
 #include <glm/glm.hpp>
 
+#include <filesystem>
 #include <string>
 #include <fstream>
 #include <sstream>
@@ -13,7 +14,7 @@ class Shader
 public:
     unsigned int ID;
 
-    Shader(const char *vertexPath, const char *fragmentPath, const char *geometryPath = nullptr);
+    Shader(const std::filesystem::path& vertexPath, const std::filesystem::path& fragmentPath, const char *geometryPath = nullptr);
 
     void use();
 
